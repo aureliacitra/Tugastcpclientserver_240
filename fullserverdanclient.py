@@ -1,12 +1,12 @@
 import socket
+import threading
+import time
 
 HOST = '127.0.0.1'
 PORT = 65437
 
-mode = input("Pilih mode (server/client): ").lower()
-
-# ================== SERVER ==================
-if mode == "server":
+# ===== SERVER =====
+def run_server():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind((HOST, PORT))
         s.listen()
@@ -15,49 +15,51 @@ if mode == "server":
         conn, addr = s.accept()
         with conn:
             print(f"[SERVER] Connected by {addr}")
+
             while True:
                 data = conn.recv(1024)
                 if not data:
                     break
 
-                message = data.decode()
-                print(f"[SERVER] Diterima: {message}")
+                pesan = data.decode()
+                print(f"[SERVER] Diterima: {pesan}")
 
-                # kondisi keluar
-                if message.lower() == "exit":
-                    print("[SERVER] Server dihentikan.")
+                if pesan.lower() == "exit":
+                    print("[SERVER] Client keluar")
                     break
 
-                balasan = input("[SERVER] Balas: ")
-                conn.sendall(balasan.encode())
+                conn.sendall(b"Pesan diterima dari server!")
 
-                if balasan.lower() == "exit":
-                    print("[SERVER] Server dihentikan.")
-                    break
+        print("[SERVER] Server berhenti")
 
 
-# ================== CLIENT ==================
-elif mode == "client":
+# ===== CLIENT =====
+def run_client():
+    time.sleep(1)  # tunggu server siap
+
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.connect((HOST, PORT))
-        print("[CLIENT] Terhubung ke server.")
 
         while True:
-            message = input("[CLIENT] Kirim: ")
-            s.sendall(message.encode())
+            pesan = input("[CLIENT] Masukkan pesan: ")
 
-            if message.lower() == "exit":
-                print("[CLIENT] Client keluar.")
+            s.sendall(pesan.encode())
+
+            if pesan.lower() == "exit":
+                print("[CLIENT] Keluar...")
                 break
 
             data = s.recv(1024)
-            print(f"[CLIENT] Diterima: {data.decode()}")
+            print("[CLIENT] Diterima:", data.decode())
 
-            if data.decode().lower() == "exit":
-                print("[CLIENT] Server menghentikan koneksi.")
-                break
+    print("[CLIENT] Koneksi ditutup")
 
 
-# ================== ERROR MODE ==================
-else:
-    print("Mode tidak valid! Pilih 'server' atau 'client'")
+# ===== MAIN =====
+if __name__ == "__main__":
+    # jalankan server di thread
+    server_thread = threading.Thread(target=run_server)
+    server_thread.start()
+
+    # jalankan client
+    run_client()
